@@ -1,6 +1,7 @@
 import TwinScreen from "@/components/twin/TwinScreen";
 import MetricsBar from "@/components/dashboard/MetricsBar";
 import Link from "next/link";
+import BrandByline from "@/components/BrandByline";
 
 export default function Home() {
   return (
@@ -16,6 +17,7 @@ export default function Home() {
               PPSC Fleet Monitor · Live
             </span>
           </div>
+          <BrandByline className="max-w-[11rem] sm:max-w-none" />
         </div>
         <div className="flex items-center gap-2 sm:gap-6 overflow-x-auto no-scrollbar">
           <span className="hidden font-mono text-[11px] text-slate-400 lg:block">
