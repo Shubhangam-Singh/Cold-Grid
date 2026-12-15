@@ -61,7 +61,7 @@ export default function PPSCBoardSection() {
         Hover to tilt it, or tap a part to see what it does. Press EN to reset the board or BOOT
         to flash new firmware.
       </p>
-      <div className="mt-3 px-[4%] pb-2">{near ? <PPSCBoard /> : <BoardPlaceholder />}</div>
+      <div className="mt-3 pb-2 sm:px-[4%]">{near ? <PPSCBoard /> : <BoardPlaceholder />}</div>
     </section>
   );
 }

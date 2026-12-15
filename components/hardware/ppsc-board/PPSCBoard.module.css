@@ -660,7 +660,7 @@
 }
 /* Keep every callout inside the page's padding on phones. */
 @media (max-width: 560px) {
-  .stage { transform: scale(0.8); }
+  .stage { transform: none; }
   .l4 { left: -4%; bottom: 0; }
   .l2 { right: -2%; }
 }
