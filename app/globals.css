@@ -133,11 +133,33 @@ body {
 
 .byline-heart {
   display: inline-block;
-  color: #ff3366;
-  text-shadow:
-    0 0 6px rgba(255, 51, 102, 0.9),
-    0 0 14px rgba(255, 51, 102, 0.55);
-  animation: byline-beat 1.6s ease-in-out infinite;
+  width: 1.15em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  color: #bdf4ff;
+  animation: byline-thermal 6s ease-in-out infinite;
+}
+
+.byline-heart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.byline-heart-body {
+  fill: currentColor;
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 0.9;
+  animation: byline-rim 6s ease-in-out infinite;
+}
+
+.byline-heart-frost {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  animation: byline-frost 6s ease-in-out infinite;
 }
 
 @keyframes byline-breathe {
@@ -155,16 +177,55 @@ body {
   }
 }
 
-@keyframes byline-beat {
-  0%, 60%, 100% { transform: scale(1); }
-  15% { transform: scale(1.25); }
-  30% { transform: scale(1.05); }
-  45% { transform: scale(1.2); }
+/* Frost (cold) → amber → red (hot, beating) → back to frost. */
+@keyframes byline-thermal {
+  0%, 18% {
+    color: #bdf4ff;
+    transform: scale(1);
+    filter: drop-shadow(0 0 2px rgba(150, 235, 255, 0.95)) drop-shadow(0 0 6px rgba(0, 200, 255, 0.6));
+  }
+  34% {
+    color: #ffb000;
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 3px rgba(255, 176, 0, 0.9)) drop-shadow(0 0 7px rgba(255, 140, 0, 0.5));
+  }
+  44% {
+    color: #ff3366;
+    transform: scale(1.25);
+    filter: drop-shadow(0 0 4px rgba(255, 51, 102, 1)) drop-shadow(0 0 10px rgba(255, 51, 102, 0.65));
+  }
+  50% { color: #ff3366; transform: scale(1.02); }
+  56% {
+    color: #ff3366;
+    transform: scale(1.22);
+    filter: drop-shadow(0 0 4px rgba(255, 51, 102, 1)) drop-shadow(0 0 10px rgba(255, 51, 102, 0.65));
+  }
+  64% { color: #ff5a7a; transform: scale(1); }
+  82%, 100% {
+    color: #bdf4ff;
+    transform: scale(1);
+    filter: drop-shadow(0 0 2px rgba(150, 235, 255, 0.95)) drop-shadow(0 0 6px rgba(0, 200, 255, 0.6));
+  }
+}
+
+@keyframes byline-rim {
+  0%, 18%, 82%, 100% { stroke-opacity: 1; }
+  34%, 64% { stroke-opacity: 0; }
+}
+
+@keyframes byline-frost {
+  0%, 18%, 86%, 100% { opacity: 1; }
+  30%, 70% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .byline-glow,
-  .byline-heart {
+  .byline-heart,
+  .byline-heart-body,
+  .byline-heart-frost {
     animation: none;
+  }
+  .byline-heart {
+    filter: drop-shadow(0 0 3px rgba(150, 235, 255, 0.9));
   }
 }
