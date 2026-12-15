@@ -1,0 +1,97 @@
+/* Colours of the board's flat artwork (see PCBArtwork.jsx). The board keeps
+   its own palette in every site theme: a green PCB is green. */
+.art {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+
+  --mask-bare: oklch(0.275 0.07 153);   /* mask straight on laminate */
+  --mask-cu:   oklch(0.385 0.105 150);  /* mask over copper */
+  --laminate:  oklch(0.36 0.055 112);   /* bare FR-4 in a mask opening */
+  --silk-ink:  oklch(0.955 0.012 95);
+}
+
+.bare { fill: var(--mask-bare); }
+.pour { fill: var(--mask-cu); }
+
+.gap path, .copper path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gap path    { stroke: var(--mask-bare); stroke-width: 5.2; }
+.gap .gapPwr { stroke-width: 6.6; }
+.copper path { stroke: oklch(0.41 0.11 150); stroke-width: 1.7; }
+.copper .cuPwr { stroke-width: 3; }
+
+.viaRing  { fill: oklch(0.43 0.11 150); }
+.viaDrill { fill: oklch(0.2 0.05 153); }
+
+/* mask opening: a hair of bare laminate around every exposed pad */
+.open { fill: var(--laminate); }
+.solderFlat { fill: url(#pcb-solder); }
+.drill { fill: oklch(0.1 0.02 150); }
+.drillThrough { fill: oklch(0.07 0.01 80); }
+.drillLip { fill: none; stroke: oklch(0.42 0.07 82); stroke-width: 0.9; }
+.pinTip { fill: oklch(0.9 0.01 240); }
+.lead { fill: url(#pcb-steel); stroke: oklch(0.45 0.01 250); stroke-width: 0.25; }
+
+/* ── silkscreen ── */
+.silk { fill: none; stroke: var(--silk-ink); stroke-width: 0.75; stroke-opacity: 0.86; }
+.silkDash { stroke-dasharray: 3 2.2; stroke-opacity: 0.6; }
+.silkFill { fill: var(--silk-ink); fill-opacity: 0.9; stroke: none; }
+.silkText text {
+  fill: var(--silk-ink);
+  fill-opacity: 0.9;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.t4 { font-size: 4.3px; }
+.t5 { font-size: 5.4px; }
+.t9 { font-size: 9px; font-weight: 700; letter-spacing: 0.02em; }
+.matrixCell { fill: oklch(0.2 0.05 153); }
+.sticker { fill: oklch(0.96 0.005 95); stroke: oklch(0.6 0.01 95); stroke-width: 0.3; }
+.stickerText {
+  fill: oklch(0.2 0.01 250);
+  font-family: var(--font-mono);
+  font-size: 4px; font-weight: 500; letter-spacing: 0.03em;
+}
+
+.cast { fill: oklch(0.08 0.03 153); opacity: 0.58; }
+
+/* ── short parts: top faces, then the two visible walls ── */
+.wallS { filter: brightness(0.62); }
+.wallW { filter: brightness(0.88); }
+
+.resTop  { fill: oklch(0.2 0.005 250); }
+.resSide { fill: oklch(0.9 0.004 250); }       /* the alumina body shows white on the sides */
+.resMark {
+  fill: oklch(0.93 0.005 250);
+  font-family: var(--font-mono);
+  font-size: 3.6px; font-weight: 500;
+  text-anchor: middle;
+}
+.capTop  { fill: oklch(0.66 0.075 68); }
+.capSide { fill: oklch(0.6 0.075 66); }
+.term    { fill: url(#pcb-solder); }
+
+.steelTop  { fill: url(#pcb-steel); stroke: oklch(0.5 0.01 250); stroke-width: 0.3; }
+.steelSide { fill: oklch(0.72 0.008 250); }
+.rivet { fill: oklch(0.55 0.01 250); }
+.plungerWell { fill: oklch(0.3 0.01 250); }
+.plungerSide { stroke: oklch(0.11 0.005 250); stroke-width: 12.4; stroke-linecap: round; }
+.plungerTop  { fill: oklch(0.2 0.005 250); stroke: oklch(0.34 0.005 250); stroke-width: 0.5; }
+
+.icTop  { fill: oklch(0.17 0.005 250); }
+.icSide { fill: oklch(0.2 0.005 250); }
+.icDot  { fill: oklch(0.3 0.005 250); }
+.icMark {
+  fill: oklch(0.72 0.005 250);
+  font-family: var(--font-mono);
+  font-size: 3.6px; letter-spacing: 0.04em;
+}
+
+/* ── exploded view sheets ── */
+.coreSheet { fill: oklch(0.62 0.075 104); }                 /* bare FR-4 */
+.maskSheet { fill: oklch(0.36 0.11 151); fill-opacity: 0.68; }

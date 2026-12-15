@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LiveNodePanel from "@/components/hardware/LiveNodePanel";
 import BrandByline from "@/components/BrandByline";
+import PPSCBoardSection from "@/components/hardware/ppsc-board/PPSCBoardSection";
 
 export const metadata: Metadata = {
   title: "ColdGrid — PPSC Hardware",
@@ -32,6 +33,8 @@ export default function HardwarePage() {
           cargo temperature into remaining shelf life. Optional and free — leave the cart toggle
           off and this panel shows a synthetic afternoon baseline like every other truck.
         </p>
+
+        <PPSCBoardSection />
 
         <div className="mt-6">
           <LiveNodePanel />

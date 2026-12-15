@@ -1,0 +1,669 @@
+/* The PPSC v2.1 board in CSS 3D, adapted from the SHSI-PORTFOLIO hero board
+   (src/components/Hero/PCBScene.module.css). The arcade sign is left out, and
+   the overrides at the end fit it to ColdGrid's control-room palette. */
+
+/* ColdGrid palette for the board's chrome (labels, readouts, tour). The board
+   itself keeps its own green. Fonts come from the root layout (next/font). */
+.root {
+  --bg: #07090d;
+  --bg-2: #0b1018;
+  --line: #1e293b;
+  --ink: #e6ebf2;
+  --ink-dim: #94a3b8;
+  --ink-mute: #7c8ba1;
+  --accent: #00f0ff;
+  --ok: #00ffa3;
+  position: relative;
+}
+
+/* --ex is the exploded view's progress: 0 assembled, 1 fully apart, driven
+   by the scroll position in PCBScene.jsx. It is registered as non-inherited
+   and written only onto the elements that use it (the ones marked data-ex),
+   so a scroll frame re-styles those few and not the whole board. */
+@property --ex {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  perspective: 1600px;
+  perspective-origin: 50% 40%;
+  overflow: visible;
+  transform: scale(0.85) translateX(-5%);
+}
+
+/* crosshair corners */
+.corner {
+  position: absolute;
+  width: 16px; height: 16px;
+  border: 1px solid var(--accent);
+  opacity: 0.5;
+}
+.c1 { top: 0;     left: 0;     border-right: none;  border-bottom: none; }
+.c2 { top: 0;     right: 0;    border-left: none;   border-bottom: none; }
+.c3 { bottom: 0;  left: 0;     border-right: none;  border-top: none;    }
+.c4 { bottom: 0;  right: 0;    border-left: none;   border-top: none;    }
+
+/* readouts in four corners */
+.readout {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-mute);
+  letter-spacing: 0.12em;
+}
+.readout b { color: var(--accent); font-weight: 500; }
+.readoutA { left: 0;   top: 0;    }
+.readoutB { right: 0;  top: 2%;   text-align: right; }
+/* the two lower readouts sit where the exploded view's sheets land */
+.readoutC { right: 0;  bottom: 2%; text-align: right; opacity: calc(1 - var(--ex) * 5); }
+.readoutD { left: 0;   bottom: 0; opacity: calc(1 - var(--ex) * 5); }
+
+/* ---------- PCB ----------
+   The board is square and everything on it is measured in board units: the
+   artwork's 400-unit grid. --u is one unit in CSS px, so a part's height
+   (calc(var(--u) * n)) stays in proportion at every board size. */
+.pcb {
+  position: absolute;
+  inset: 0; margin: auto;
+  width: 88%; aspect-ratio: 1;
+  --u: 1.39px;
+  --core-drop: -152;                /* board units the bare board sinks when exploded; matches SHEETS */
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(-22deg); /* Default transform */
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@supports (width: 1cqw) {
+  .stage { container-type: inline-size; }
+  .pcb { --u: 0.22cqw; }   /* 88% of the stage / 400 */
+}
+.pcb.floating {
+  animation: pcbFloat 8s ease-in-out infinite;
+}
+@keyframes pcbFloat {
+  0%, 100% { transform: rotateX(58deg) rotateY(0deg) rotateZ(-22deg) translateZ(0); }
+  50%      { transform: rotateX(56deg) rotateY(1deg) rotateZ(-21deg) translateZ(12px); }
+}
+
+.board {
+  position: absolute; inset: 0;
+  border-radius: calc(var(--u) * 5);
+  overflow: hidden;
+  background: oklch(0.275 0.07 153);
+  box-shadow: 0 60px 80px -30px oklch(0 0 0 / 0.8);
+  /* the assembled artwork dissolves as the separate sheets take over */
+  opacity: calc(1 - var(--ex) * 7);
+}
+
+/* Wrapper for everything a screen reader should skip. It has to pass the 3D
+   space through, or the parts inside it would flatten onto the board. */
+.scenery { position: absolute; inset: 0; transform-style: preserve-3d; }
+
+/* ---------- exploded view ----------
+   One sheet per fabrication layer, each dropping --lz units when fully open. */
+.sheet {
+  position: absolute; inset: 0;
+  transform: translateZ(calc(var(--u) * var(--lz) * var(--ex)));
+  opacity: calc(var(--ex) * 7);
+  pointer-events: none;
+}
+.sheet_core { border-radius: calc(var(--u) * 5); box-shadow: 0 60px 80px -30px oklch(0 0 0 / 0.8); }
+.sheetTag {
+  position: absolute; left: 103%; top: 47%;
+  font-family: var(--font-mono); font-size: 12.5px; letter-spacing: 0.1em;
+  color: var(--ink); white-space: nowrap;
+  opacity: calc(var(--ex) * 3 - 1.4);
+}
+.sheetTag::before {
+  content: ""; display: inline-block; width: 22px; height: 1px;
+  background: var(--accent); vertical-align: middle; margin-right: 8px;
+}
+/* Soldermask is glossy: one band of reflected light that slides as the board
+   tilts (PCBScene.jsx sets its transform from the pointer). */
+.sheen {
+  position: absolute; inset: -10% -70%;
+  background: linear-gradient(104deg,
+    transparent 38%, oklch(1 0 0 / 0.15) 47%, oklch(1 0 0 / 0.05) 52%, transparent 62%);
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* The board's edge. Top to bottom: mask, copper foil, glass-epoxy core, foil,
+   mask. The south edge faces away from the light, the west edge catches it. */
+.edgeS, .edgeW, .cornerDisc { position: absolute; display: block; }
+.edgeS {
+  left: calc(var(--u) * 5); right: calc(var(--u) * 5); top: 100%;
+  height: calc(var(--u) * 11);
+  transform-origin: 50% 0;
+  transform: translateZ(calc(var(--u) * var(--core-drop) * var(--ex))) rotateX(-90deg);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 1.5px, oklch(0 0 0 / 0.1) 1.5px 2.5px),
+    linear-gradient(180deg,
+      oklch(0.3 0.08 152) 0 8%, oklch(0.52 0.1 62) 8% 13%,
+      oklch(0.5 0.07 108) 13% 87%,
+      oklch(0.44 0.09 62) 87% 92%, oklch(0.2 0.06 152) 92%);
+}
+.edgeW {
+  top: calc(var(--u) * 5); bottom: calc(var(--u) * 5); right: 100%;
+  width: calc(var(--u) * 11);
+  transform-origin: 100% 50%;
+  transform: translateZ(calc(var(--u) * var(--core-drop) * var(--ex))) rotateY(-90deg);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 1.5px, oklch(0 0 0 / 0.08) 1.5px 2.5px),
+    linear-gradient(270deg,
+      oklch(0.36 0.09 152) 0 8%, oklch(0.62 0.11 64) 8% 13%,
+      oklch(0.6 0.075 108) 13% 87%,
+      oklch(0.52 0.1 62) 87% 92%, oklch(0.26 0.07 152) 92%);
+}
+.cornerDisc {
+  width: calc(var(--u) * 10); height: calc(var(--u) * 10);
+  border-radius: 50%;
+  background: oklch(0.52 0.07 108);
+  transform: translateZ(calc(var(--u) * (-1 - var(--k) * 2 + var(--core-drop) * var(--ex))));
+}
+.cSW { left: 0; bottom: 0; }
+.cSE { right: 0; bottom: 0; background: oklch(0.46 0.07 108); }
+.cNW { left: 0; top: 0; background: oklch(0.58 0.075 108); }
+
+/* ---------- parts with real height ----------
+   A part is its top face, lifted, plus the two walls the camera can see:
+   .wS hangs from the south edge, .wW from the west. --wh is the wall height
+   in board units. */
+.part {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+.wS, .wW { position: absolute; display: block; }
+.wS {
+  left: 0; top: 100%; width: 100%;
+  height: calc(var(--u) * var(--wh));
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+}
+.wW {
+  top: 0; right: 100%; height: 100%;
+  width: calc(var(--u) * var(--wh));
+  transform-origin: 100% 50%;
+  transform: rotateY(-90deg);
+}
+
+/* DHT22 / AM2302 */
+.dht {
+  left: 7%; top: 11%; width: 24%; height: 19%;
+  --wh: 26;
+  transform: translateZ(calc(var(--u) * 26));
+  border-radius: calc(var(--u) * 1.5);
+  background: linear-gradient(135deg, oklch(0.97 0.004 95), oklch(0.9 0.006 95) 70%, oklch(0.86 0.008 95));
+}
+.dht .wS { background: linear-gradient(180deg, oklch(0.74 0.008 95), oklch(0.6 0.01 95)); }
+.dht .wW { background: linear-gradient(270deg, oklch(0.9 0.006 95), oklch(0.8 0.008 95)); }
+/* the vent: a grid of slots moulded into the face */
+.dhtGrille {
+  position: absolute; inset: 11% 30% 11% 7%;
+  border-radius: calc(var(--u) * 1);
+  background:
+    repeating-linear-gradient(0deg, oklch(0.94 0.005 95) 0 calc(var(--u) * 2.4), transparent calc(var(--u) * 2.4) calc(var(--u) * 9)),
+    repeating-linear-gradient(90deg, oklch(0.94 0.005 95) 0 calc(var(--u) * 2), oklch(0.26 0.01 95) calc(var(--u) * 2) calc(var(--u) * 5.4));
+  box-shadow: inset 0 calc(var(--u) * 0.8) calc(var(--u) * 1.2) oklch(0 0 0 / 0.3);
+}
+.dhtLbl {
+  position: absolute; right: 5%; top: 0; bottom: 0; width: 20%;
+  display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono); font-weight: 500;
+  font-size: calc(var(--u) * 5.2);
+  letter-spacing: 0.12em;
+  color: oklch(0.42 0.01 95);
+}
+
+/* MQ-135 */
+.mq {
+  left: 68.5%; top: 10.5%; width: 22%; height: 22%;
+}
+.mqBase, .mqCan, .mqTop {
+  position: absolute; display: block; border-radius: 50%;
+}
+.mqBase {
+  inset: 0;
+  background: linear-gradient(90deg, oklch(0.2 0.01 60), oklch(0.32 0.012 60) 30%, oklch(0.16 0.01 60) 75%, oklch(0.22 0.01 60));
+  transform: translateZ(calc(var(--u) * var(--z)));
+}
+/* the same left-to-right sheen on every disc reads as one brushed cylinder */
+.mqCan, .mqTop {
+  inset: 7%;
+  background: linear-gradient(90deg,
+    oklch(0.42 0.006 250) 0%, oklch(0.72 0.006 250) 16%, oklch(0.93 0.004 250) 30%,
+    oklch(0.7 0.006 250) 46%, oklch(0.45 0.006 250) 72%, oklch(0.58 0.006 250) 100%);
+}
+.mqCan { transform: translateZ(calc(var(--u) * var(--z))); }
+.mqTop {
+  transform: translateZ(calc(var(--u) * 34));
+  background: radial-gradient(circle at 34% 30%, oklch(0.95 0.004 250), oklch(0.74 0.006 250) 48%, oklch(0.52 0.006 250) 80%, oklch(0.4 0.006 250));
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.6) oklch(0.36 0.006 250);
+}
+/* crimped rim, then the woven stainless mesh over the sensing element */
+.mqTop::before {
+  content: ""; position: absolute; inset: 15%; border-radius: 50%;
+  background:
+    repeating-linear-gradient(45deg,  oklch(0.62 0.006 250 / 0.9) 0 calc(var(--u) * 0.5), transparent calc(var(--u) * 0.5) calc(var(--u) * 1.7)),
+    repeating-linear-gradient(-45deg, oklch(0.62 0.006 250 / 0.9) 0 calc(var(--u) * 0.5), transparent calc(var(--u) * 0.5) calc(var(--u) * 1.7)),
+    radial-gradient(circle at 42% 38%, oklch(0.3 0.006 250), oklch(0.13 0.006 250));
+  box-shadow:
+    0 0 0 calc(var(--u) * 1.4) oklch(0.6 0.006 250),
+    0 0 0 calc(var(--u) * 2) oklch(0.9 0.004 250 / 0.7),
+    inset 0 calc(var(--u) * 1) calc(var(--u) * 2.4) oklch(0 0 0 / 0.75);
+}
+
+/* ESP32-WROOM module */
+.esp {
+  left: 26%; top: 34.5%; width: 42.5%; height: 30%;
+  --wh: 5;
+  transform: translateZ(calc(var(--u) * 5));
+  background: linear-gradient(135deg, oklch(0.2 0.012 255), oklch(0.13 0.01 255));
+}
+.espArt { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.antTrace, .antFeed { fill: none; stroke: oklch(0.8 0.11 86); stroke-width: 2.3; stroke-linejoin: miter; }
+.antFeed { stroke-width: 1.6; }
+.castle { fill: oklch(0.82 0.11 88); }
+.esp > .wW { background: oklch(0.2 0.01 255); }
+/* the module's cut edge, a gold half-hole under every castellation */
+.espS {
+  background:
+    linear-gradient(oklch(0.12 0.01 255), oklch(0.12 0.01 255)) 0 0 / calc(var(--u) * 46.5) 100% no-repeat,
+    linear-gradient(90deg, oklch(0.7 0.1 84) 0 56%, oklch(0.12 0.01 255) 56%) calc(var(--u) * 47.6) 0 / calc(var(--u) * 8.6) 100% repeat-x;
+}
+/* stamped RF shield */
+.shield {
+  left: 27%; top: 3.3%; width: 70.6%; height: 93.4%;
+  --wh: 13;
+  transform: translateZ(calc(var(--u) * 13));
+  border-radius: calc(var(--u) * 1.2);
+  background:
+    repeating-linear-gradient(90deg, oklch(1 0 0 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(112deg,
+      oklch(0.84 0.005 250) 0%, oklch(0.76 0.005 250) 30%, oklch(0.93 0.004 250) 46%,
+      oklch(0.78 0.005 250) 58%, oklch(0.66 0.006 250) 100%);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.5) oklch(0.5 0.006 250 / 0.7),
+    inset calc(var(--u) * 1.2) calc(var(--u) * 1.2) calc(var(--u) * 1.5) oklch(1 0 0 / 0.5),
+    inset calc(var(--u) * -1.2) calc(var(--u) * -1.2) calc(var(--u) * 2) oklch(0 0 0 / 0.2);
+  display: flex; align-items: center; justify-content: center;
+}
+.shieldS {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--u) * 26), oklch(0 0 0 / 0.35) calc(var(--u) * 26) calc(var(--u) * 27)),
+    linear-gradient(180deg, oklch(0.6 0.006 250), oklch(0.42 0.006 250) 80%, oklch(0.3 0.006 250));
+}
+.shieldW { background: linear-gradient(270deg, oklch(0.8 0.005 250), oklch(0.62 0.006 250) 80%, oklch(0.5 0.006 250)); }
+/* laser-etched marking */
+.shieldMark {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: calc(var(--u) * 2.4);
+  font-family: var(--font-sans);
+  color: oklch(0.36 0.008 250);
+  line-height: 1;
+  white-space: nowrap;
+}
+.shieldMark b { font-size: calc(var(--u) * 9.4); font-weight: 600; letter-spacing: 0.01em; }
+.shieldMark span { font-family: var(--font-mono); font-size: calc(var(--u) * 5); letter-spacing: 0.04em; color: oklch(0.42 0.008 250); }
+
+/* USB-C receptacle */
+.usb {
+  left: 10%; top: 90%; width: 14%; height: 11%;
+  --wh: 20;
+  transform: translateZ(calc(var(--u) * 20));
+  border-radius: calc(var(--u) * 2.4) calc(var(--u) * 2.4) calc(var(--u) * 1) calc(var(--u) * 1);
+  /* the shell is one folded sheet: its seam runs down the middle of the top */
+  background:
+    linear-gradient(90deg, transparent calc(50% - var(--u) * 0.4), oklch(0.4 0.006 250 / 0.7) calc(50% - var(--u) * 0.4) calc(50% + var(--u) * 0.4), transparent calc(50% + var(--u) * 0.4)),
+    linear-gradient(100deg, oklch(0.9 0.004 250), oklch(0.74 0.006 250) 45%, oklch(0.86 0.004 250) 60%, oklch(0.68 0.006 250));
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.5) oklch(0.48 0.006 250 / 0.8);
+}
+/* the mouth of the port: rolled steel lip, dark stadium-shaped cavity, and
+   the contact tongue floating in the middle of it */
+.usbFront { background: linear-gradient(180deg, oklch(0.72 0.006 250), oklch(0.5 0.006 250)); }
+.usbFront::before {
+  content: ""; position: absolute; inset: 20% 7%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, oklch(0.04 0.004 250), oklch(0.1 0.006 250));
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.9) oklch(0.84 0.005 250),
+    0 0 0 calc(var(--u) * 1.5) oklch(0.42 0.006 250);
+}
+.usbFront::after {
+  content: ""; position: absolute; left: 19%; right: 19%; top: 43%; height: 14%;
+  border-radius: calc(var(--u) * 0.6);
+  background:
+    repeating-linear-gradient(90deg, oklch(0.78 0.1 86) 0 calc(var(--u) * 0.9), transparent calc(var(--u) * 0.9) calc(var(--u) * 2.2)),
+    oklch(0.2 0.006 250);
+}
+.usbSide { background: linear-gradient(270deg, oklch(0.8 0.005 250), oklch(0.6 0.006 250)); }
+
+/* WS2812 status LED: white ceramic body, clear lens, a slow heartbeat */
+.rgb {
+  left: 12.25%; top: 71.75%; width: 5.5%; height: 5.5%;
+  --wh: 6;
+  transform: translateZ(calc(var(--u) * 6));
+  border-radius: calc(var(--u) * 1);
+  background: linear-gradient(135deg, oklch(0.98 0.004 95), oklch(0.88 0.006 95));
+}
+.rgbS { background: oklch(0.66 0.008 95); }
+.rgbW { background: oklch(0.82 0.008 95); }
+.rgbLens {
+  position: absolute; inset: 12%; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff, var(--accent) 46%, oklch(0.45 0.12 75));
+  box-shadow: 0 0 calc(var(--u) * 11) var(--accent), 0 0 calc(var(--u) * 4) var(--accent), inset 0 0 calc(var(--u) * 2) #fff;
+  animation: ledBreathe 3.4s ease-in-out infinite;
+}
+@keyframes ledBreathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.72; }
+}
+/* EN held: the chip is in reset, so the LED is dark. BOOT: the bootloader is
+   writing flash, and the LED chatters blue with the serial traffic. */
+.modeReset .rgbLens { animation: none; opacity: 0.12; box-shadow: none; }
+.modeFlash .rgbLens {
+  --accent: oklch(0.72 0.17 250);
+  animation: ledFlash 0.16s steps(2, end) infinite;
+}
+@keyframes ledFlash { 50% { opacity: 0.25; } }
+
+/* 0.96" OLED module: black PCB, bonded glass, flex tail, 4-pin header */
+.oled {
+  left: 59%; top: 71%; width: 32.5%; height: 21%;
+  --wh: 9;
+  transform: translateZ(calc(var(--u) * 9));
+  border-radius: calc(var(--u) * 1.2);
+  background:
+    radial-gradient(circle at calc(var(--u) * 6) calc(var(--u) * 6), oklch(0.07 0.01 250) 0 calc(var(--u) * 2.2), oklch(0.8 0.1 86) calc(var(--u) * 2.3) calc(var(--u) * 3.8), transparent calc(var(--u) * 4)),
+    radial-gradient(circle at calc(100% - var(--u) * 6) calc(var(--u) * 6), oklch(0.07 0.01 250) 0 calc(var(--u) * 2.2), oklch(0.8 0.1 86) calc(var(--u) * 2.3) calc(var(--u) * 3.8), transparent calc(var(--u) * 4)),
+    radial-gradient(circle at calc(var(--u) * 6) calc(100% - var(--u) * 6), oklch(0.07 0.01 250) 0 calc(var(--u) * 2.2), oklch(0.8 0.1 86) calc(var(--u) * 2.3) calc(var(--u) * 3.8), transparent calc(var(--u) * 4)),
+    radial-gradient(circle at calc(100% - var(--u) * 6) calc(100% - var(--u) * 6), oklch(0.07 0.01 250) 0 calc(var(--u) * 2.2), oklch(0.8 0.1 86) calc(var(--u) * 2.3) calc(var(--u) * 3.8), transparent calc(var(--u) * 4)),
+    linear-gradient(135deg, oklch(0.2 0.015 255), oklch(0.13 0.012 255));
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+.oled:active { transform: translateZ(calc(var(--u) * 7.5)); }
+.oledS { background: linear-gradient(180deg, oklch(0.2 0.012 255) 0 22%, oklch(0.07 0.008 255) 22%); }
+.oledW { background: linear-gradient(270deg, oklch(0.26 0.012 255) 0 22%, oklch(0.1 0.008 255) 22%); }
+/* header: four soldered pins along the top edge, labelled in silk */
+.oledPins {
+  position: absolute; left: 50%; top: 2.5%;
+  transform: translateX(-50%);
+  display: flex; gap: calc(var(--u) * 9);
+}
+.oledPins i {
+  width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fbfcfd, #bfc4c9 45%, #6c7178);
+  box-shadow: 0 0 0 calc(var(--u) * 0.8) oklch(0.78 0.1 86);
+}
+.oledSilk {
+  position: absolute; left: 0; right: 0; top: 12.5%;
+  text-align: center;
+  font-family: var(--font-mono); font-size: calc(var(--u) * 3.6);
+  letter-spacing: 0.02em; word-spacing: calc(var(--u) * 5.4);
+  color: oklch(0.95 0.01 95 / 0.85);
+  white-space: nowrap; line-height: 1;
+}
+/* the display's flex tail folding over the bottom edge */
+.oledFlex {
+  position: absolute; left: 30%; right: 30%; bottom: 0; height: 17%;
+  background:
+    repeating-linear-gradient(90deg, oklch(0.66 0.1 70 / 0.6) 0 calc(var(--u) * 0.7), transparent calc(var(--u) * 0.7) calc(var(--u) * 2)),
+    linear-gradient(180deg, oklch(0.42 0.09 62), oklch(0.34 0.08 60));
+  border-radius: calc(var(--u) * 0.8) calc(var(--u) * 0.8) 0 0;
+}
+.oledGlass {
+  position: absolute; left: 3.5%; right: 3.5%; top: 19%; bottom: 17%;
+  transform: translateZ(calc(var(--u) * 2.5));
+  background: linear-gradient(135deg, oklch(0.09 0.006 250), oklch(0.03 0.004 250));
+  border-radius: calc(var(--u) * 0.8);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.5) oklch(0.4 0.01 250 / 0.6),
+    inset 0 0 calc(var(--u) * 8) oklch(0 0 0 / 0.8);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+/* a window's worth of sky reflected in the glass */
+.oledGlass::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(116deg, oklch(1 0 0 / 0.13) 0%, oklch(1 0 0 / 0.04) 24%, transparent 38%);
+  pointer-events: none;
+}
+.oledScreen {
+  color: oklch(0.88 0.14 200); font-family: var(--font-mono);
+  font-size: max(6.5px, calc(var(--u) * 6)); letter-spacing: 0.08em; font-weight: 500;
+  text-shadow: 0 0 3px oklch(0.82 0.14 200), 0 0 8px oklch(0.82 0.14 200 / 0.5);
+  white-space: pre;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: center;
+  align-items: center;
+}
+.oledLine {
+  line-height: 1;
+}
+.cgpaLine {
+  color: var(--ok);
+  text-shadow: 0 0 3px var(--ok), 0 0 8px color-mix(in oklab, var(--ok) 50%, transparent);
+}
+.oledCursor {
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* floating leader-line labels */
+.label {
+  position: absolute;
+  font-family: var(--font-mono); font-size: 10.5px;
+  color: var(--ink-dim); letter-spacing: 0.08em;
+  white-space: nowrap;
+  transform: translateZ(80px);
+  pointer-events: none;
+  /* callouts step aside for the exploded view, and for the tour's own card */
+  opacity: calc(1 - var(--ex) * 5);
+  transition: opacity 0.2s ease;
+}
+.touring .label, .touring .readoutA, .touring .readoutB { opacity: 0; }
+.label::before {
+  content: "";
+  display: inline-block;
+  width: 24px; height: 1px;
+  background: var(--accent);
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.v { color: var(--accent); }
+.l1 { left: 2%;  top: 18%; transform: translateZ(100px); }
+.l2 { right: 2%; top: 8%; }
+/* the OLED's callout hangs just off the front edge, under the module */
+.l3 { right: 18%; top: 110%; transform: translateZ(20px); }
+/* the LED's callout reads in from the left margin and stops short of the LED */
+.l4 { left: -18%; bottom: 13.5%; }
+
+.shadow {
+  position: absolute;
+  inset: auto 10% -4% 10%;
+  height: 40px;
+  background: radial-gradient(ellipse at center, oklch(0 0 0 / 0.6), transparent 70%);
+  filter: blur(16px);
+  z-index: -1;
+}
+
+@media (max-width: 1100px) {
+  .stage { aspect-ratio: 1 / 0.9; }
+  .pcb { width: 80%; --u: 1.1px; }
+  .label { font-size: 9px; }
+  .readout { font-size: 9px; }
+}
+
+@media (max-width: 480px) {
+  .stage { aspect-ratio: 1 / 0.85; }
+  .corner { display: none; }
+  .readout { font-size: 8px; }
+  .readoutC, .readoutD { display: none; }
+  .label { font-size: 8px; }
+  .label::before { width: 14px; margin-right: 4px; }
+  .l1, .l2, .l4 { transform: translateZ(60px); }
+  .l3 { right: 6%; }
+  .l4 { left: -37%; bottom: 4%; }
+  .pcb { width: 78%; --u: 0.6px; }
+}
+@supports (width: 1cqw) {
+  @media (max-width: 1100px) { .pcb { --u: 0.2cqw; } }
+  @media (max-width: 480px)  { .pcb { --u: 0.195cqw; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcb.floating { animation: none; }
+  .rgbLens { animation: none; }
+  .sheen { transition: none; }
+  .oledCursor { animation: none; }
+}
+
+/* Enlarged tap target for the OLED — the chip projects to roughly 100×30px
+   on a phone once the board's 3D rotation is applied, which is under the
+   comfortable minimum. */
+.oledHit {
+  position: absolute;
+  inset: -14px;
+  border-radius: 6px;
+}
+
+
+/* ══ Board tour ════════════════════════════════════════════════════
+   .hot: an invisible button on each part's top face. .ring: the highlight
+   that glides to the selected part. Both ride at the part's height (--z). */
+.hot, .ring {
+  position: absolute;
+  transform: translateZ(calc(var(--u) * (var(--z) + 1)));
+  border-radius: calc(var(--u) * 2.4);
+}
+.round { border-radius: 50%; }
+.hot { background: transparent; border: 0; padding: 0; }
+.hot:hover, .hot:focus-visible {
+  outline: none;
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.ring {
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 0 calc(var(--u) * 4) color-mix(in oklab, var(--accent) 22%, transparent),
+    0 0 calc(var(--u) * 16) var(--accent);
+  transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1), top 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.35s cubic-bezier(0.16, 1, 0.3, 1), height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: ringPulse 1.8s ease-in-out infinite;
+}
+@keyframes ringPulse { 50% { opacity: 0.55; } }
+
+.tourBtn {
+  position: absolute; left: 0; top: 24px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 30px; padding: 0 12px;
+  font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--bg) 78%, transparent);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.tourBtn:hover, .tourBtn:focus-visible { outline: none; border-color: var(--accent); background: color-mix(in oklab, var(--accent) 14%, var(--bg)); }
+
+/* The card is a sibling of the stage, not a child: the stage is scaled to 85%
+   and would shrink the text with it. It lies across the top of the hero's
+   right column, above the highest point the board reaches. */
+.tourCard {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 4;
+  padding: 14px 16px 14px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: color-mix(in oklab, var(--bg-2) 94%, transparent);
+  box-shadow: 0 18px 40px -18px oklch(0 0 0 / 0.7);
+  font-size: 13px; line-height: 1.5; color: var(--ink-dim);
+  animation: tourIn 0.22s ease-out;
+}
+@keyframes tourIn { from { opacity: 0; transform: translateY(-6px); } }
+.tourHead { display: flex; align-items: baseline; gap: 10px; }
+.tourRef {
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em;
+  color: var(--bg); background: var(--accent); padding: 2px 6px; border-radius: 3px;
+  align-self: center; white-space: nowrap;
+}
+.tourName { font-family: var(--font-serif); font-weight: 400; font-size: 22px; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.tourRole { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tourStep { margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-mute); white-space: nowrap; align-self: center; }
+.tourNav {
+  align-self: center; flex: none;
+  width: 30px; height: 30px; border-radius: 5px;
+  border: 1px solid var(--line); color: var(--ink);
+  font-family: var(--font-mono); font-size: 13px; line-height: 1;
+}
+.tourNav:hover, .tourNav:focus-visible { outline: none; border-color: var(--accent); color: var(--accent); }
+.tourBody { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.tourBody b {
+  display: block; margin-bottom: 3px;
+  font-family: var(--font-mono); font-weight: 500; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--accent);
+}
+.tourFoot { margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tourSpecs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tourSpecs li {
+  font-family: var(--font-mono); font-size: 10.5px; padding: 3px 7px;
+  border: 1px solid var(--line); border-radius: 4px; color: var(--ink-dim); white-space: nowrap;
+}
+.tourAction {
+  margin-left: auto; min-height: 30px; padding: 0 12px; border-radius: 5px;
+  background: var(--accent); color: var(--bg);
+  font-family: var(--font-mono); font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.tourAction:hover:not(:disabled), .tourAction:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tourAction:disabled { opacity: 0.6; }
+
+@media (max-width: 900px) {
+  /* stacked hero: the card sits over the text above the board, so the board stays in view */
+  .tourCard { top: auto; bottom: calc(100% - 36px); }
+  .sheetTag { display: none; }
+}
+@media (max-width: 560px) {
+  .tourBody { grid-template-columns: 1fr; gap: 8px; }
+  .tourRole { display: none; }
+  .tourName { font-size: 19px; }
+  .tourNav { width: 36px; height: 36px; }
+  .tourAction, .tourBtn { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; transition: none; }
+  .tourCard { animation: none; }
+  .modeFlash .rgbLens { animation: none; }
+}
+
+
+/* ══ ColdGrid fit ═════════════════════════════════════════════════
+   In the portfolio the board sits in the hero's right column; here it has the
+   page's width to itself, so it is centred and the tour card sits below it
+   instead of floating over the text above. */
+.stage { transform: scale(0.84); }
+.tourCard { position: relative; top: auto; bottom: auto; left: auto; right: auto; margin-top: 4px; }
+.tourName { font-family: var(--font-sans); font-weight: 600; font-size: 18px; }
+@media (max-width: 900px) {
+  .tourCard { top: auto; bottom: auto; }
+}
+/* Keep every callout inside the page's padding on phones. */
+@media (max-width: 560px) {
+  .stage { transform: scale(0.8); }
+  .l4 { left: -4%; bottom: 0; }
+  .l2 { right: -2%; }
+}
+@media (max-width: 480px) {
+  .l4 { left: -6%; bottom: -2%; }
+}
